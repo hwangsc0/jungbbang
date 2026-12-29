@@ -1,0 +1,4 @@
+project_id = "chagok-ledger"
+
+[auth]
+enable_signup = false
