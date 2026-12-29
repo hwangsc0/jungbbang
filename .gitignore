@@ -1,0 +1,11 @@
+/.private/
+__pycache__/
+.DS_Store
+node_modules/
+dist/
+.env
+.env.*
+*.sqlite3
+*.sqlite3-*
+/supabase/.temp/
+/supabase/.branches/
