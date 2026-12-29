@@ -82,7 +82,7 @@ async function init() {
 async function importFile(file) {
   if (!file || file.size>16000000)throw Error("올바른 장부 백업 파일을 선택해 주세요.");
   const backup=JSON.parse(await file.text());
-  if(backup.format!=="chagok-ledger-v1")throw Error("차곡 가계부 백업 파일을 선택해 주세요.");
+  if(backup.format!=="chagok-ledger-v1")throw Error("중빵귀 가계부 백업 파일을 선택해 주세요.");
   const ledger=validateLedger(backup.ledger);
   if (revision || snapshot.items.length)throw Error("비어 있는 새 장부에서만 기존 기록을 가져올 수 있어요.");
   await save(ledger);

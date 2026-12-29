@@ -39,7 +39,7 @@ function rowData(id,m){
 function nav(){
  page=location.hash.slice(1); if(!Object.hasOwn(views,page))page="overview";
  $("#nav").innerHTML=Object.entries(views).map(([k,v])=>'<a href="#'+k+'" class="navlink '+(page===k?"active":"")+'" '+(page===k?'aria-current="page"':'')+'>'+icon(k)+v+'</a>').join("");
- $("#crumb").textContent=views[page]; document.title=views[page]+" · 차곡 가계부";
+ $("#crumb").textContent=views[page]; document.title=views[page]+" · 중빵귀 가계부";
 }
 function heading(title, sub, actions=""){
  return '<header class="heading"><div><h1>'+title+'</h1><p>'+sub+'</p></div><div class="toolbar">'+actions+'</div></header>';
@@ -274,7 +274,7 @@ async function handleClick(e){
   const latest=await api("/api/state");
   const blob=new Blob([JSON.stringify({format:"chagok-ledger-v1",ledger:latest})],{type:"application/json"});
   const url=URL.createObjectURL(blob), link=document.createElement("a");
-  link.href=url;link.download="chagok-ledger-"+today()+".json";link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+  link.href=url;link.download="중빵귀-가계부-"+today()+".json";link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
   return;
  }
  if(el.dataset.action==="close")return dialog.close();

@@ -1,7 +1,7 @@
 # jungbbang
 중계동 빵빵한 기저귀 프로젝트
 
-# 차곡 가계부
+# 중빵귀 가계부
 
 월별 고정지출을 기록하는 개인 가계부입니다. Mac에서는 Python과 SQLite로, GitHub Pages에서는 Supabase 로그인과 비공개 장부로 실행합니다.
 
