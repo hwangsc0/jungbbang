@@ -344,7 +344,8 @@ window.addEventListener("hashchange",()=>{if(!state)return;currentDetail=null;if
 async function start(){
  try{if(window.ledgerCloud)await window.ledgerCloud.init();
  await refresh();const months=state.history.filter(x=>x.status==="confirmed").map(x=>x.month).concat(state.payments.map(x=>x.day.slice(0,7)));
- month=months.sort().pop()||today().slice(0,7);year=Number(month.slice(0,4));render();}
+ const current=today().slice(0,7);
+ month=months.filter(m=>m<=current).sort().pop()||months.sort().pop()||current;year=Number(month.slice(0,4));render();}
  catch(err){app.innerHTML='<p class="empty" role="alert">장부를 열지 못했어요. 서버 연결을 확인한 뒤 새로고침해 주세요.</p>';}
 }
 start();
