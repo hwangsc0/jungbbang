@@ -3,7 +3,7 @@
 
 # 중빵귀 가계부
 
-월별 고정지출을 기록하는 개인 가계부입니다. Mac에서는 Python과 SQLite로, GitHub Pages에서는 Supabase 로그인과 비공개 장부로 실행합니다.
+월별 고정지출을 기록하는 개인 가계부입니다. Mac에서는 Python과 SQLite로, GitHub Pages에서는 공개용 항목명과 월별 합계를 누구나 조회할 수 있습니다. 소유자는 로그인 후 실제 항목명과 상세 내역을 확인하고 편집할 수 있습니다.
 
 ## Mac에서 열기
 
@@ -11,7 +11,7 @@
 
 ## GitHub Pages 배포
 
-1. Supabase 프로젝트에서 [데이터베이스 마이그레이션](supabase/migrations/20261228000100_personal_ledger.sql)을 한 번 적용합니다. 테이블의 행 보안 정책은 로그인한 사용자의 UUID를 확인합니다.
+1. Supabase 프로젝트에서 [데이터베이스 마이그레이션](supabase/migrations)을 순서대로 적용하고 관리자가 공개할 장부의 소유자 UUID를 `chagok_private.publication`에 등록합니다. 테이블의 행 보안 정책은 로그인한 사용자의 UUID를 확인합니다.
 2. Supabase Authentication에서 이메일/비밀번호 로그인을 활성화하고 개인 사용자 계정을 생성합니다. 개인 사용만 허용하려면 신규 가입을 끕니다.
 3. GitHub 저장소의 Settings → Secrets and variables → Actions → Variables에 `SUPABASE_URL`과 `SUPABASE_PUBLISHABLE_KEY`를 추가합니다. 키는 해당 프로젝트의 `sb_publishable_` 공개 키입니다.
 4. Settings → Pages → Source에서 GitHub Actions를 선택합니다. Actions → Publish ledger to GitHub Pages에서 배포를 실행합니다. 이후 기본 브랜치(main 또는 master)의 화면 및 빌드 파일 변경 시 자동 배포됩니다.

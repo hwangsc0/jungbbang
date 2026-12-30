@@ -39,9 +39,11 @@ function rowData(id,m){
  const pays=state.payments.filter(x=>x.item===id && x.day.startsWith(m));
  return {legacy,pays,has:Boolean(legacy || pays.length),total:(legacy?.amount||0)+pays.reduce((s,x)=>s+x.amount,0)};
 }
+const publicView=()=>Boolean(window.ledgerCloud?.readOnly);
 function nav(){
  page=location.hash.slice(1); if(!Object.hasOwn(views,page))page="overview";
- $("#nav").innerHTML=Object.entries(views).map(([k,v])=>'<a href="#'+k+'" class="navlink '+(page===k?"active":"")+'" '+(page===k?'aria-current="page"':'')+'>'+icon(k)+v+'</a>').join("");
+ if(publicView() && !["overview","matrix"].includes(page))page="overview";
+ $("#nav").innerHTML=Object.entries(views).filter(([k])=>!publicView() || ["overview","matrix"].includes(k)).map(([k,v])=>'<a href="#'+k+'" class="navlink '+(page===k?"active":"")+'" '+(page===k?'aria-current="page"':'')+'>'+icon(k)+v+'</a>').join("");
  $("#crumb").textContent=views[page]; document.title=views[page]+" · 중빵귀 가계부";
 }
 function heading(title, sub, actions=""){
@@ -55,7 +57,7 @@ function filterRow(selected){
 }
 const dot = cat => '<i class="dot" style="background:'+ (colors[cat]||colors["기타"])+'"></i>';
 const tag = cat => '<span class="tag">'+dot(cat)+esc(cat)+'</span>';
-const addButton = '<a class="btn primary" href="#entry">'+icon("plus")+'납부 입력</a>';
+const addButton = () => publicView() ? '<button class="btn primary" data-action="login">납부 입력</button>' : '<a class="btn primary" href="#entry">'+icon("plus")+'납부 입력</a>';
 function overview(){
  const rows=state.items.map(item=>({item,...rowData(item.id,month)}));
  const sum=rows.reduce((s,r)=>s+r.total,0), counted=rows.filter(r=>r.has).length;
@@ -64,12 +66,13 @@ function overview(){
  const bars=cats.filter(([,v])=>v>0).map(([k,v])=>'<span style="flex:'+v+';background:'+colors[k]+'"></span>').join("");
  const legend=cats.map(([k,v])=>'<div>'+dot(k)+esc(k)+'<b>'+ (sum?Math.round(v/sum*100):0)+'%</b></div>').join("");
  const body=rows.filter(r=>filter==="전체"||r.item.category===filter).map(r=>{
+  if(publicView())return '<tr><td>'+tag(r.item.category)+'</td><td>'+label(r.item)+'</td><td class="tagline">'+(r.has?"월 합계":"미기록")+'</td><td class="num"><button class="amountlink" data-month-amount="'+r.item.id+'" title="로그인 후 편집">'+(r.has?money(r.total):'—')+'</button></td></tr>';
   const src=[r.legacy?"월 합계":"",r.pays.length?r.pays.length+"건 납부":""].filter(Boolean).join(" · ");
   return '<tr><td>'+tag(r.item.category)+'</td><td><button class="tablebtn" data-detail="'+r.item.id+'">'+label(r.item)+'</button></td><td class="tagline">'+(src||'<button class="tablebtn" data-detail="'+r.item.id+'">미기록</button>')+'</td><td class="num"><button class="amountlink" data-month-amount="'+r.item.id+'">'+(r.has?money(r.total):'<span class="dim">—</span>')+'</button></td></tr>';
  }).join("");
- return heading("월간 현황","한 달의 고정지출을 한눈에 살펴보세요.",monthControl()+addButton)+
+ return heading("월간 현황","한 달의 고정지출을 한눈에 살펴보세요.",monthControl()+addButton())+
  '<div class="dashgrid"><section class="card hero"><div class="art" aria-hidden="true"><i></i><i></i><i></i></div><div class="caption">'+icon("wallet")+'월 납부 합계</div><div><div class="monthline">'+monthName(month)+'</div><div class="figure">'+fmt.format(sum)+'<small>원</small></div></div><div class="herofoot"><span>기록한 항목 <b>'+counted+'개</b></span><span>전체 항목 <b>'+rows.length+'개</b></span></div></section><section class="card distribution"><h2>분류별 지출 비중</h2><div class="distbar" aria-hidden="true">'+bars+'</div><div class="legend">'+legend+'</div></section></div>'+
- '<section class="card"><div class="sectionHead"><div><h2>항목별 납부 현황</h2><p>항목명으로 내역을 보고, 금액을 눌러 수정하세요.</p></div><a href="#matrix" class="btn">월별 표 보기 '+icon("right")+'</a></div>'+filterRow(filter)+'<div class="scroll"><table class="overviewTable"><thead><tr><th>분류</th><th>항목명</th><th>기록 내역</th><th class="num">납부 금액</th></tr></thead><tbody>'+body+'</tbody></table></div></section>';
+ '<section class="card"><div class="sectionHead"><div><h2>항목별 납부 현황</h2><p>'+(publicView()?"공개용 항목명과 월별 납부 합계를 표시해요.":"항목명으로 내역을 보고, 금액을 눌러 수정하세요.")+'</p></div><a href="#matrix" class="btn">월별 표 보기 '+icon("right")+'</a></div>'+filterRow(filter)+'<div class="scroll"><table class="overviewTable"><thead><tr><th>분류</th><th>항목명</th><th>기록 내역</th><th class="num">납부 금액</th></tr></thead><tbody>'+body+'</tbody></table></div></section>';
 }
 function annualTotalCell(monthly){
  const hasRecords=monthly.some(record=>record.has);
@@ -90,7 +93,7 @@ function matrix(){
   });
   return '<tr><td>'+label(item)+'</td>'+cells.join("")+annualTotalCell(monthly)+'</tr>';
  }).join("");
- return heading("월별 표","월별 금액을 비교하고 납부 내역을 확인하세요.",'<div class="monthnav"><button class="iconbtn" data-action="prev" aria-label="이전 연도">'+icon("left")+'</button><b class="year">'+year+'년</b><button class="iconbtn" data-action="next" aria-label="다음 연도">'+icon("right")+'</button></div>'+addButton)+
+ return heading("월별 표","월별 금액을 비교하고 납부 내역을 확인하세요.",'<div class="monthnav"><button class="iconbtn" data-action="prev" aria-label="이전 연도">'+icon("left")+'</button><b class="year">'+year+'년</b><button class="iconbtn" data-action="next" aria-label="다음 연도">'+icon("right")+'</button></div>'+addButton())+
  '<section class="card"><div class="sectionHead"><h2>항목별 월 합계</h2><span class="sub">단위 원 · 빈칸은 미기록</span></div>'+filterRow(matrixFilter)+'<div class="scroll"><table class="sheetTable"><thead><tr><th>항목명</th>'+months.map((_,i)=>'<th class="num">'+(i+1)+'월</th>').join("")+'<th scope="col" class="num annualTotal">연간 합계</th></tr></thead><tbody><tr class="sum"><td>합계</td>'+totals.map(v=>'<td class="num">'+(v.has?fmt.format(v.total):'—')+'</td>').join("")+annualTotalCell(totals)+'</tr>'+rows+'</tbody></table></div></section>';
 }
 function itemOptions(id){
@@ -273,6 +276,7 @@ function shift(dir){
 }
 async function handleClick(e){
  const el=e.target.closest("button");if(!el)return;
+ if(el.dataset.action==="login")return window.ledgerCloud.signIn({page:"entry"});
  if(el.dataset.action==="backup"){
   const latest=await api("/api/state");
   const blob=new Blob([JSON.stringify({format:"chagok-ledger-v1",ledger:latest})],{type:"application/json"});
@@ -283,6 +287,7 @@ async function handleClick(e){
  if(el.dataset.action==="close")return dialog.close();
  if(el.dataset.action==="prev"||el.dataset.action==="next")return shift(el.dataset.action==="prev"?-1:1);
  if(el.dataset.filter){if(page==="matrix")matrixFilter=el.dataset.filter;else filter=el.dataset.filter;return render();}
+ if(el.dataset.monthAmount && publicView())return window.ledgerCloud.signIn({page,item:Number(el.dataset.monthAmount),month:el.dataset.month||month});
  if(el.dataset.monthAmount)return detail(Number(el.dataset.monthAmount),el.dataset.month||month,true);
  if(el.dataset.detail)return detail(Number(el.dataset.detail),el.dataset.month||month);
  if(el.dataset.amountEdit){
@@ -345,7 +350,17 @@ async function start(){
  try{if(window.ledgerCloud)await window.ledgerCloud.init();
  await refresh();const months=state.history.filter(x=>x.status==="confirmed").map(x=>x.month).concat(state.payments.map(x=>x.day.slice(0,7)));
  const current=today().slice(0,7);
- month=months.filter(m=>m<=current).sort().pop()||months.sort().pop()||current;year=Number(month.slice(0,4));render();}
+ month=months.filter(m=>m<=current).sort().pop()||months.sort().pop()||current;year=Number(month.slice(0,4));
+ const pending=window.ledgerCloud && !publicView() && sessionStorage.getItem("ledger-edit-intent");
+ if(pending){
+  sessionStorage.removeItem("ledger-edit-intent");
+  const intent=JSON.parse(pending);
+  if(Object.hasOwn(views,intent.page))history.replaceState(null,"","#"+intent.page);
+  if(getItem(intent.item) && /^\d{4}-(0[1-9]|1[0-2])$/.test(intent.month)){
+   month=intent.month;year=Number(month.slice(0,4));render();detail(intent.item,month,true);return;
+  }
+ }
+ render();}
  catch(err){app.innerHTML='<p class="empty" role="alert">장부를 열지 못했어요. 서버 연결을 확인한 뒤 새로고침해 주세요.</p>';}
 }
 start();

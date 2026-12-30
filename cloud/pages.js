@@ -31,7 +31,12 @@ async function save(document) {
 }
 
 async function api(path,data) {
-  if(!userId)throw Error("로그인이 필요해요.");
+  if(!userId){
+    if(path!=="/api/state")throw Error("수정하려면 로그인해 주세요.");
+    const {data:summary,error}=await db.from("chagok_monthly_public").select("items,history").single();
+    if(error)throw error;
+    return {...summary,payments:[]};
+  }
   if(path==="/api/state")return load();
   const draft=structuredClone(snapshot);
   const now=new Date();
@@ -41,41 +46,46 @@ async function api(path,data) {
   return result;
 }
 
-function signIn() {
-  const app=document.querySelector("#app");
-  app.innerHTML='<section class="card panel" style="max-width:420px;margin:3rem auto"><form class="form"><h2>내 가계부 로그인</h2><label>이메일<input type="email" name="email" autocomplete="username" required></label><label>비밀번호<input type="password" name="password" autocomplete="current-password" required></label><p class="msg" role="alert"></p><button class="btn primary">로그인</button></form></section>';
-  return new Promise(resolve=>{
-    const form=app.querySelector("form");
-    form.addEventListener("submit",async event=>{
-      event.preventDefault();
-      const button=form.querySelector("button");
-      if(button.disabled)return;
-      button.disabled=true;
-      try {
-        const values=new FormData(form);
-        const {data,error}=await db.auth.signInWithPassword({email:values.get("email"),password:values.get("password")});
-        if(error)throw error;
-        resolve(data.user.id);
-      } catch {
-        form.querySelector(".msg").textContent="로그인하지 못했어요. 이메일, 비밀번호와 연결 상태를 확인해 주세요.";
-      } finally {button.disabled=false;}
-    });
-  });
+function signIn(intent = {}) {
+  if(document.querySelector("#loginDialog"))return;
+  const dialog=document.createElement("dialog");
+  dialog.id="loginDialog";
+  dialog.setAttribute("aria-labelledby","loginTitle");
+  dialog.innerHTML='<form class="form"><h2 id="loginTitle">가계부 편집 로그인</h2><label>이메일<input type="email" name="email" autocomplete="username" required></label><label>비밀번호<input type="password" name="password" autocomplete="current-password" required></label><p class="msg" role="alert"></p><div class="formfoot"><button type="button" class="btn">취소</button><button type="submit" class="btn primary">로그인</button></div></form>';
+  document.body.append(dialog);
+  dialog.addEventListener("close",()=>dialog.remove(),{once:true});
+  dialog.querySelector('[type="button"]').onclick=()=>dialog.close();
+  dialog.querySelector("form").onsubmit=async event=>{
+    event.preventDefault();
+    const form=event.currentTarget, button=form.querySelector('[type="submit"]');
+    if(button.disabled)return;
+    button.disabled=true;
+    try {
+      const values=new FormData(form);
+      sessionStorage.setItem("ledger-edit-intent",JSON.stringify(intent));
+      const {error}=await db.auth.signInWithPassword({email:values.get("email"),password:values.get("password")});
+      if(error)throw error;
+    } catch {
+      sessionStorage.removeItem("ledger-edit-intent");
+      form.querySelector(".msg").textContent="로그인하지 못했어요. 이메일과 비밀번호를 확인해 주세요.";
+    } finally {button.disabled=false;}
+  };
+  dialog.showModal();
 }
 
 async function init() {
-  document.querySelector(".local").textContent="개인 클라우드 장부";
   const {data,error}=await db.auth.getSession();
   if(error)throw error;
-  userId=data.session?.user.id || await signIn();
+  userId=data.session?.user.id;
+  document.querySelector(".local").textContent=userId?"개인 클라우드 장부":"공개 조회";
   db.auth.onAuthStateChange((_,session)=>{if(session?.user.id!==userId)location.reload();});
   const button=document.createElement("button");
   button.className="btn";
-  button.textContent="로그아웃";
-  button.onclick=async()=>{
+  button.textContent=userId?"로그아웃":"편집 로그인";
+  button.onclick=userId ? async()=>{
     const {error}=await db.auth.signOut({scope:"local"});
     if(error)alert("로그아웃을 완료하지 못했어요. 다시 시도해 주세요.");
-  };
+  } : ()=>signIn();
   document.querySelector(".brand").after(button);
 }
 
@@ -87,4 +97,4 @@ async function importFile(file) {
   if (revision || snapshot.items.length)throw Error("비어 있는 새 장부에서만 기존 기록을 가져올 수 있어요.");
   await save(ledger);
 }
-window.ledgerCloud={init,api,importFile};
+window.ledgerCloud={init,api,importFile,signIn,get readOnly(){return !userId;}};
